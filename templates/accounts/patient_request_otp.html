@@ -1,0 +1,49 @@
+<!-- templates/accounts/patient_request_otp.html -->
+{% extends "base.html" %}
+{% block title %}Patient Login (Request OTP){% endblock %}
+
+{% block content %}
+<h2>Patient Login — Request OTP</h2>
+<form id="request-otp-form">
+  <div class="mb-3">
+    <label class="form-label">Aadhaar (or UHID)</label>
+    <input class="form-control" id="aadhaar" placeholder="Enter Aadhaar (for demo)" />
+    <small class="text-muted">For demo you can use the Aadhaar you used when creating patient in DB</small>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Phone (optional)</label>
+    <input class="form-control" id="phone" placeholder="+9198xxxx..." />
+  </div>
+  <button class="btn btn-primary">Send OTP</button>
+</form>
+
+<div id="session-info" class="mt-3" style="display:none;">
+  <h5>OTP Sent</h5>
+  <p>OTP has been sent to the registered mobile number for the provided Aadhaar/UHID.</p>
+  <a class="btn btn-sm btn-outline-primary" href="/accounts/patient-verify-otp/">Go verify OTP</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('request-otp-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const aadhaar = document.getElementById('aadhaar').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  if (!aadhaar) { showAlert('Aadhaar or UHID required','warning'); return; }
+  try {
+    const res = await fetch('/api/otp/request/', {
+      method:'POST',
+      headers: {'Content-Type':'application/json', 'X-CSRFToken': getCSRFToken()},
+      body: JSON.stringify({aadhaar, phone})
+    });
+    const data = await res.json();
+    if (!res.ok) { showAlert(data.error || JSON.stringify(data),'danger'); return; }
+    // Store session id in localStorage (do not display to user)
+    try { localStorage.setItem('otp_session_id', data.session_id); } catch(e) { /* ignore storage errors */ }
+    document.getElementById('session-info').style.display = 'block';
+    showAlert('OTP requested — check server console (mock) or SMS provider','info',7000);
+  } catch(err){ showAlert(err.message,'danger'); }
+});
+</script>
+{% endblock %}

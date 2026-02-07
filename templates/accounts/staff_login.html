@@ -1,0 +1,62 @@
+<!-- templates/accounts/staff_login.html -->
+{% extends "base.html" %}
+{% block title %}Staff Login{% endblock %}
+
+{% block content %}
+<h2>Staff Login (Doctors / Lab Technicians)</h2>
+<form id="staff-login-form">
+  <div class="mb-3">
+    <label class="form-label">Username</label>
+    <input type="text" id="username" class="form-control" required>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Password</label>
+    <input type="password" id="password" class="form-control" required>
+  </div>
+  <button class="btn btn-primary" type="submit">Login</button>
+</form>
+<pre id="result"></pre>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('staff-login-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  
+  if (!username || !password) {
+    showAlert('Username and password are required', 'warning');
+    return;
+  }
+  
+  try {
+    const res = await fetch('/api/accounts/staff/login/', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'X-CSRFToken': getCSRFToken()},
+      body: JSON.stringify({username,password})
+    });
+    const data = await res.json();
+    if (!res.ok) { showAlert(data.detail || JSON.stringify(data), 'danger'); return; }
+    localStorage.setItem('access_token', data.access);
+    localStorage.setItem('refresh_token', data.refresh);
+    localStorage.setItem('user_role', data.role || 'staff');
+    showAlert('Login successful', 'success');
+    
+    // Redirect based on role
+    let redirectUrl = '/accounts/staff-login/';
+    if (data.role === 'doctor') {
+      redirectUrl = '/accounts/doctor-dashboard/';
+    } else if (data.role === 'lab_technician') {
+      redirectUrl = '/accounts/lab-assistant-dashboard/';
+    } else if (data.role === 'admin') {
+      redirectUrl = '/admin/';
+    }
+    
+    setTimeout(() => window.location.href = redirectUrl, 1000);
+  } catch(err){
+    showAlert(err.message,'danger');
+  }
+});
+</script>
+{% endblock %}
